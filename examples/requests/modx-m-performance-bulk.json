@@ -1,0 +1,9 @@
+{
+  "id": "modx-m-performance-bulk-read",
+  "device": "yamaha.modx-m",
+  "operation": "query",
+  "target": "synth.performance.bulk.request",
+  "payload": {
+    "deviceNumber": 0
+  }
+}

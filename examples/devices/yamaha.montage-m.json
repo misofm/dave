@@ -1,0 +1,89 @@
+{
+  "schema": "urn:dave:device-profile:v0alpha1",
+  "id": "yamaha.montage-m",
+  "manufacturer": "Yamaha",
+  "model": "MONTAGE M",
+  "family": "MONTAGE",
+  "coverage": {
+    "level": "partial",
+    "confidence": "spec-validated",
+    "claims": [
+      "Universal identity query with M6, M7, and M8x model matching",
+      "Identity-pinned physical capture for the read-only current Performance name",
+      "Checksum, address-table, and bounded transaction support for device-0 current Performance bulk dumps"
+    ],
+    "exclusions": [
+      "Nonzero-device Performance bulk decoding until checksum behavior is physically verified",
+      "Hardware validation of Performance bulk response timing, framing, and firmware-specific block selection",
+      "Parameter changes and volatile edits",
+      "Persistent Performance, Live Set, Library, and User memory writes",
+      "Waveforms, samples, files, calibration, and firmware"
+    ],
+    "sources": [
+      {
+        "title": "MONTAGE M Data List H0",
+        "url": "https://usa.yamaha.com/files/download/other_assets/7/2172427/MONTAGE-M_data_list_En_H0.pdf",
+        "kind": "manufacturer"
+      }
+    ]
+  },
+  "transports": [
+    {
+      "id": "usb-midi",
+      "kind": "midi1",
+      "direction": "duplex",
+      "description": "Documented MIDI SysEx over the workstation MIDI path."
+    }
+  ],
+  "stateScopes": [
+    {
+      "id": "device.identity",
+      "class": "runtime",
+      "authority": "device-owned",
+      "operations": ["query"],
+      "description": "Documented Yamaha universal identity reply."
+    },
+    {
+      "id": "synth.performance.edit-buffer",
+      "class": "edit-buffer",
+      "authority": "device-owned",
+      "operations": ["query"],
+      "description": "Only the current Performance name parameter in this first slice."
+    }
+  ],
+  "actions": [
+    {
+      "id": "device.identity.request",
+      "scope": "device.identity",
+      "description": "Send the documented universal non-realtime identity request.",
+      "operations": ["query"],
+      "binding": {
+        "transport": "usb-midi",
+        "protocol": "yamaha-m-sysex",
+        "address": { "operation": "identity-request" }
+      }
+    },
+    {
+      "id": "synth.performance.name.request",
+      "scope": "synth.performance.edit-buffer",
+      "description": "Request the current Performance name at address 06 00 00 00.",
+      "operations": ["query"],
+      "binding": {
+        "transport": "usb-midi",
+        "protocol": "yamaha-m-sysex",
+        "address": { "operation": "performance-name-request" }
+      }
+    },
+    {
+      "id": "synth.performance.bulk.request",
+      "scope": "synth.performance.edit-buffer",
+      "description": "Request a bounded, checksum-validated current Performance edit-buffer bulk transaction for device number 0.",
+      "operations": ["query"],
+      "binding": {
+        "transport": "usb-midi",
+        "protocol": "yamaha-m-sysex",
+        "address": { "operation": "performance-bulk-request" }
+      }
+    }
+  ]
+}

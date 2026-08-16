@@ -1,0 +1,10 @@
+{
+  "id": "demo-filter-1",
+  "device": "novation.circuit-tracks",
+  "operation": "set-volatile",
+  "target": "synth.filter.frequency",
+  "payload": {
+    "selector": "synth1",
+    "value": 64
+  }
+}

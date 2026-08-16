@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://misofm.github.io/dave/schema/conformance-manifest.v0alpha1.json",
+  "title": "Dave community conformance evidence manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "profile", "device", "run", "provenance", "artifacts", "cases"],
+  "properties": {
+    "schema": { "const": "urn:dave:conformance:v0alpha1" },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "sha256"],
+      "properties": {
+        "id": { "$ref": "#/$defs/text" },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "device": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["manufacturer", "model", "firmware", "transport"],
+      "properties": {
+        "manufacturer": { "$ref": "#/$defs/text" },
+        "model": { "$ref": "#/$defs/text" },
+        "firmware": { "$ref": "#/$defs/text" },
+        "transport": { "$ref": "#/$defs/text" }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dave_version", "mode"],
+      "properties": {
+        "dave_version": { "$ref": "#/$defs/text" },
+        "mode": { "const": "read-only" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["license", "consent"],
+      "properties": {
+		"contributor": { "$ref": "#/$defs/optionalText" },
+        "license": { "$ref": "#/$defs/text" },
+        "consent": { "const": true }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4096,
+	  "items": { "$ref": "#/$defs/artifact" },
+	  "contains": {
+		"type": "object",
+		"properties": { "role": { "const": "profile" } },
+		"required": ["role"]
+	  },
+	  "minContains": 1,
+	  "maxContains": 1,
+	  "allOf": [
+		{
+		  "contains": {
+			"type": "object",
+			"properties": { "role": { "const": "trace" } },
+			"required": ["role"]
+		  },
+		  "minContains": 1,
+		  "maxContains": 1
+		},
+		{
+		  "contains": {
+			"type": "object",
+			"properties": { "role": { "const": "report" } },
+			"required": ["role"]
+		  },
+		  "minContains": 1,
+		  "maxContains": 1
+		}
+	  ]
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4096,
+      "items": { "$ref": "#/$defs/case" }
+    },
+    "redactions": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": { "$ref": "#/$defs/text" }
+    }
+  },
+  "$defs": {
+	"text": {
+	  "type": "string",
+	  "minLength": 1,
+	  "maxLength": 4096,
+	  "pattern": "^(?=[\\s\\S]*\\S)[^\\u0000-\\u001F\\u007F-\\u009F]*$"
+	},
+	"optionalText": {
+	  "type": "string",
+	  "maxLength": 4096,
+	  "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*$"
+	},
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "role", "media_type", "sha256", "bytes"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+		  "allOf": [
+			{ "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*\\\\)(?!.*\\/$).+$" },
+			{ "$ref": "#/$defs/text" }
+		  ]
+        },
+        "role": { "enum": ["trace", "profile", "report"] },
+        "media_type": { "$ref": "#/$defs/text" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "bytes": { "type": "integer", "minimum": 0, "maximum": 67108864 }
+      },
+	  "allOf": [
+		{
+		  "if": { "properties": { "role": { "const": "profile" } }, "required": ["role"] },
+		  "then": { "properties": { "media_type": { "const": "application/json" } } }
+		},
+		{
+		  "if": { "properties": { "role": { "const": "trace" } }, "required": ["role"] },
+		  "then": { "properties": { "media_type": { "const": "application/x-ndjson" } } }
+		},
+		{
+		  "if": { "properties": { "role": { "const": "report" } }, "required": ["role"] },
+		  "then": { "properties": { "media_type": { "const": "application/vnd.dave.probe-evidence+json" } } }
+		}
+	  ]
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "operation", "outcome"],
+      "properties": {
+        "id": { "$ref": "#/$defs/text" },
+		"operation": { "enum": ["query", "observe"] },
+        "outcome": { "enum": ["passed", "failed", "skipped"] },
+        "evidence": {
+          "type": "array",
+          "maxItems": 4096,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 4096 }
+        },
+		"detail": { "$ref": "#/$defs/optionalText" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "outcome": { "enum": ["passed", "failed"] } }, "required": ["outcome"] },
+          "then": { "required": ["evidence"], "properties": { "evidence": { "minItems": 1 } } }
+        }
+      ]
+    }
+  }
+}

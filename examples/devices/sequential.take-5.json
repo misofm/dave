@@ -1,0 +1,124 @@
+{
+  "schema": "urn:dave:device-profile:v0alpha1",
+  "id": "sequential.take-5",
+  "manufacturer": "Sequential",
+  "model": "Take 5",
+  "family": "Take",
+  "coverage": {
+    "level": "partial",
+    "confidence": "spec-validated",
+    "claims": [
+      "Universal identity query",
+      "Program and current edit-buffer dump requests",
+      "Representative documented volatile NRPN parameters"
+    ],
+    "exclusions": [
+      "Program and edit-buffer writes pending hardware-backed safety evidence",
+      "Packed edit-buffer parameter semantics because the documented lengths conflict",
+      "Global dump and global changes",
+      "Signed or undocumented NRPN encodings",
+      "Stored program mutation and firmware"
+    ],
+    "sources": [
+      {
+        "title": "Take 5 MIDI Implementation V2",
+        "url": "https://sequential.com/wp-content/uploads/2025/07/Take-5-MIDI-Implementation_V2.pdf",
+        "kind": "manufacturer"
+      }
+    ]
+  },
+  "transports": [
+    {
+      "id": "usb-midi",
+      "kind": "midi1",
+      "direction": "duplex",
+      "description": "The Take 5 can route documented SysEx through USB when configured to do so."
+    }
+  ],
+  "stateScopes": [
+    {
+      "id": "device.identity",
+      "class": "runtime",
+      "authority": "device-owned",
+      "operations": ["query"],
+      "description": "Universal identity and OS version bytes."
+    },
+    {
+      "id": "synth.edit-buffer",
+      "class": "edit-buffer",
+      "authority": "device-owned",
+      "operations": ["query", "set-volatile"],
+      "description": "The current program edit buffer; raw dumps are preserved without inferred padding semantics."
+    },
+    {
+      "id": "synth.stored-program",
+      "class": "stored-program",
+      "authority": "device-owned",
+      "operations": ["query"],
+      "description": "A readable program selected by documented request address only."
+    }
+  ],
+  "properties": [
+    {
+      "id": "synth.filter.frequency",
+      "scope": "synth.edit-buffer",
+      "description": "Filter frequency control NRPN 29.",
+      "value": { "type": "integer", "minimum": 0, "maximum": 1023 },
+      "operations": ["set-volatile"],
+      "binding": {
+        "transport": "usb-midi",
+        "protocol": "midi-nrpn",
+        "address": { "parameter": 29, "channel": 1 }
+      },
+      "ui": { "control": "knob", "group": "Filter", "order": 1 }
+    },
+    {
+      "id": "synth.oscillator.1.shape",
+      "scope": "synth.edit-buffer",
+      "description": "Oscillator 1 shape control NRPN 10.",
+      "value": { "type": "integer", "minimum": 0, "maximum": 127 },
+      "operations": ["set-volatile"],
+      "binding": {
+        "transport": "usb-midi",
+        "protocol": "midi-nrpn",
+        "address": { "parameter": 10, "channel": 1 }
+      },
+      "ui": { "control": "knob", "group": "Oscillator 1", "order": 1 }
+    }
+  ],
+  "actions": [
+    {
+      "id": "device.identity.request",
+      "scope": "device.identity",
+      "description": "Send a universal non-realtime identity inquiry.",
+      "operations": ["query"],
+      "binding": {
+        "transport": "usb-midi",
+        "protocol": "sequential-take5-sysex",
+        "address": { "operation": "identity-request" }
+      }
+    },
+    {
+      "id": "synth.edit-buffer.request",
+      "scope": "synth.edit-buffer",
+      "description": "Request the current edit-buffer dump.",
+      "operations": ["query"],
+      "binding": {
+        "transport": "usb-midi",
+        "protocol": "sequential-take5-sysex",
+        "address": { "operation": "edit-buffer-dump-request" }
+      }
+    },
+    {
+      "id": "synth.program.request",
+      "scope": "synth.stored-program",
+      "description": "Request a documented program dump without changing storage.",
+      "operations": ["query"],
+      "binding": {
+        "transport": "usb-midi",
+        "protocol": "sequential-take5-sysex",
+        "address": { "operation": "program-dump-request" }
+      }
+    }
+  ]
+}

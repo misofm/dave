@@ -1,0 +1,8 @@
+bin/
+dist/
+*.local.json
+.DS_Store
+.idea/
+.vscode/
+coverage.out
+*.prof

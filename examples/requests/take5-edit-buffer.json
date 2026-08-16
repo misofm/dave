@@ -1,0 +1,7 @@
+{
+  "id": "take5-edit-buffer-read",
+  "device": "sequential.take-5",
+  "operation": "query",
+  "target": "synth.edit-buffer.request",
+  "payload": {}
+}

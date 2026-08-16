@@ -1,0 +1,9 @@
+{
+  "id": "montage-m-performance-bulk-read",
+  "device": "yamaha.montage-m",
+  "operation": "query",
+  "target": "synth.performance.bulk.request",
+  "payload": {
+    "deviceNumber": 0
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "id": "modx-m-identity-read",
+  "device": "yamaha.modx-m",
+  "operation": "query",
+  "target": "device.identity.request",
+  "payload": {}
+}

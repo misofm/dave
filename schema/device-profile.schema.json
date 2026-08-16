@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/misofm/dave/blob/main/schema/device-profile.schema.json",
+  "title": "Dave device profile",
+  "$comment": "This schema enforces local JSON shape. profile.Validate additionally enforces cross-collection identifiers and references, operation compatibility, transport direction, verification evidence reachability, numeric min/max ordering, enum label/value uniqueness, and serialized binding-address byte limits.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "manufacturer",
+    "model",
+    "coverage",
+    "transports",
+    "stateScopes"
+  ],
+  "properties": {
+    "schema": {
+      "const": "urn:dave:device-profile:v0alpha1"
+    },
+    "id": { "$ref": "#/$defs/id" },
+	"manufacturer": { "$ref": "#/$defs/requiredText" },
+	"model": { "$ref": "#/$defs/requiredText" },
+	"family": { "$ref": "#/$defs/text" },
+    "coverage": { "$ref": "#/$defs/coverage" },
+    "transports": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 65536,
+      "items": { "$ref": "#/$defs/transport" }
+    },
+    "stateScopes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 65536,
+      "items": { "$ref": "#/$defs/stateScope" }
+    },
+    "properties": {
+      "type": "array",
+      "maxItems": 65536,
+      "items": { "$ref": "#/$defs/property" }
+    },
+    "actions": {
+      "type": "array",
+      "maxItems": 65536,
+      "items": { "$ref": "#/$defs/action" }
+    },
+    "events": {
+      "type": "array",
+      "maxItems": 65536,
+      "items": { "$ref": "#/$defs/event" }
+    },
+    "constraints": {
+      "type": "array",
+      "maxItems": 65536,
+      "items": { "$ref": "#/$defs/constraint" }
+    }
+  },
+  "$defs": {
+	"text": {
+	  "type": "string",
+	  "maxLength": 8192,
+	  "pattern": "^[^\u0000-\u001F\u007F-\u009F]*$"
+	},
+	"requiredText": {
+	  "allOf": [
+		{ "$ref": "#/$defs/text" },
+		{ "minLength": 1 }
+	  ]
+	},
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+([.-][a-z0-9]+)*$"
+    },
+    "operation": {
+      "enum": [
+        "observe",
+        "query",
+        "set-volatile",
+        "write-persistent",
+        "subscribe",
+        "verify",
+        "enumerate",
+        "backup",
+        "restore"
+      ]
+    },
+    "operations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 65536,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/operation" }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "confidence", "sources"],
+      "properties": {
+        "level": { "enum": ["partial", "complete"] },
+        "confidence": {
+          "enum": ["spec-validated", "trace-validated", "hardware-validated"]
+        },
+		"claims": { "type": "array", "maxItems": 65536, "items": { "$ref": "#/$defs/text" } },
+		"exclusions": { "type": "array", "maxItems": 65536, "items": { "$ref": "#/$defs/text" } },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 65536,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title", "url", "kind"],
+            "properties": {
+			  "title": { "$ref": "#/$defs/requiredText" },
+              "url": { "type": "string", "format": "uri" },
+			  "kind": { "$ref": "#/$defs/requiredText" }
+            }
+          }
+        }
+      }
+    },
+    "transport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "direction"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+		"kind": { "$ref": "#/$defs/requiredText" },
+        "direction": { "enum": ["input", "output", "duplex"] },
+		"description": { "$ref": "#/$defs/text" }
+      }
+    },
+    "stateScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "class", "authority", "operations"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "class": {
+          "enum": [
+            "runtime",
+            "edit-buffer",
+            "stored-program",
+            "bank",
+            "global",
+            "project",
+            "assets",
+            "calibration",
+            "firmware"
+          ]
+        },
+        "authority": { "enum": ["host-owned", "device-owned", "inferred"] },
+        "operations": { "$ref": "#/$defs/operations" },
+		"description": { "$ref": "#/$defs/text" }
+      }
+    },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["transport", "protocol"],
+      "properties": {
+        "transport": { "$ref": "#/$defs/id" },
+		"protocol": { "$ref": "#/$defs/requiredText" },
+        "address": {}
+      }
+    },
+    "value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["boolean", "integer", "number", "string", "enum", "bytes"] },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" },
+        "default": {},
+		"unit": { "$ref": "#/$defs/text" },
+        "enum": {
+          "type": "array",
+          "maxItems": 65536,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["value", "label"],
+            "properties": {
+              "value": {},
+			  "label": { "$ref": "#/$defs/requiredText" }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "enum" } } },
+          "then": { "required": ["enum"], "properties": { "enum": { "minItems": 1 } } },
+          "else": { "not": { "required": ["enum"] } }
+        },
+        {
+          "if": { "properties": { "type": { "enum": ["integer", "number"] } } },
+          "else": { "not": { "anyOf": [{ "required": ["minimum"] }, { "required": ["maximum"] }] } }
+        }
+      ]
+    },
+    "property": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "scope", "value", "operations", "binding"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "scope": { "$ref": "#/$defs/id" },
+		"description": { "$ref": "#/$defs/text" },
+        "value": { "$ref": "#/$defs/value" },
+        "operations": { "$ref": "#/$defs/operations" },
+        "binding": { "$ref": "#/$defs/binding" },
+        "verification": { "$ref": "#/$defs/verification" },
+        "ui": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+			"control": { "$ref": "#/$defs/text" },
+			"group": { "$ref": "#/$defs/text" },
+            "order": { "type": "integer" }
+          }
+        }
+      }
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "scope", "operations", "binding"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "scope": { "$ref": "#/$defs/id" },
+		"description": { "$ref": "#/$defs/text" },
+        "operations": { "$ref": "#/$defs/operations" },
+        "binding": { "$ref": "#/$defs/binding" },
+        "verification": { "$ref": "#/$defs/verification" }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "binding"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "scope": { "$ref": "#/$defs/id" },
+		"description": { "$ref": "#/$defs/text" },
+        "binding": { "$ref": "#/$defs/binding" }
+      }
+    },
+    "constraint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "description"],
+      "properties": {
+        "kind": { "enum": ["pacing", "silent-rejection", "destructive", "safety-critical"] },
+        "appliesTo": {
+          "type": "array",
+          "maxItems": 65536,
+          "uniqueItems": true,
+		  "items": { "$ref": "#/$defs/requiredText" }
+        },
+		"description": { "$ref": "#/$defs/requiredText" }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "target", "correlation", "description"],
+      "properties": {
+        "method": { "enum": ["readback", "device-acknowledgement", "echo"] },
+        "target": { "type": "string", "pattern": "^(target|event):[a-z0-9]+([.-][a-z0-9]+)*$" },
+        "correlation": { "enum": ["request-id", "payload-match", "serialized-session"] },
+		"description": { "$ref": "#/$defs/requiredText" }
+      }
+    }
+  }
+}

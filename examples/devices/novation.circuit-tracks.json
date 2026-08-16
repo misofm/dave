@@ -1,0 +1,136 @@
+{
+  "schema": "urn:dave:device-profile:v0alpha1",
+  "id": "novation.circuit-tracks",
+  "manufacturer": "Novation",
+  "model": "Circuit Tracks",
+  "family": "Circuit",
+  "coverage": {
+    "level": "partial",
+    "confidence": "spec-validated",
+    "claims": [
+      "Representative synth edit-buffer parameters",
+      "Current synth patch dump request",
+      "Volatile current synth patch replacement"
+    ],
+    "exclusions": [
+      "Complete parameter catalog",
+      "Persistent patch writes pending backup and readback planning",
+      "Projects and patterns",
+      "Scenes",
+      "Samples and Packs"
+    ],
+    "sources": [
+      {
+        "title": "Circuit Tracks Programmer's Reference Guide V3",
+        "url": "https://fael-downloads-prod.focusrite.com/customer/prod/downloads/circuit_tracks_programmer_s_reference_guide_v3.pdf",
+        "kind": "manufacturer"
+      }
+    ]
+  },
+  "transports": [
+    {
+      "id": "usb-midi",
+      "kind": "midi1",
+      "direction": "duplex",
+      "description": "USB MIDI is required for documented patch dump responses."
+    }
+  ],
+  "stateScopes": [
+    {
+      "id": "synth.edit-buffer",
+      "class": "edit-buffer",
+      "authority": "device-owned",
+      "operations": ["query", "set-volatile"],
+      "description": "The active patch for Synth 1 or Synth 2."
+    }
+  ],
+  "properties": [
+    {
+      "id": "synth.voice.polyphony-mode",
+      "scope": "synth.edit-buffer",
+      "description": "Mono, mono with auto-glide, or polyphonic voice mode.",
+      "value": {
+        "type": "enum",
+        "default": 2,
+        "enum": [
+          { "value": 0, "label": "Mono" },
+          { "value": 1, "label": "Mono AG" },
+          { "value": 2, "label": "Poly" }
+        ]
+      },
+      "operations": ["set-volatile"],
+      "binding": {
+        "transport": "usb-midi",
+        "protocol": "midi-cc",
+        "address": { "cc": 3, "channels": { "synth1": 1, "synth2": 2 } }
+      },
+      "ui": { "control": "select", "group": "Voice", "order": 1 }
+    },
+    {
+      "id": "synth.filter.frequency",
+      "scope": "synth.edit-buffer",
+      "value": { "type": "integer", "minimum": 0, "maximum": 127, "default": 127 },
+      "operations": ["set-volatile"],
+      "binding": {
+        "transport": "usb-midi",
+        "protocol": "midi-cc",
+        "address": { "cc": 74, "channels": { "synth1": 1, "synth2": 2 } }
+      },
+      "ui": { "control": "knob", "group": "Filter", "order": 1 }
+    },
+    {
+      "id": "synth.oscillator.1.waveform",
+      "scope": "synth.edit-buffer",
+      "value": { "type": "integer", "minimum": 0, "maximum": 29, "default": 2 },
+      "operations": ["set-volatile"],
+      "binding": {
+        "transport": "usb-midi",
+        "protocol": "midi-cc",
+        "address": { "cc": 19, "channels": { "synth1": 1, "synth2": 2 } }
+      },
+      "ui": { "control": "select", "group": "Oscillator 1", "order": 1 }
+    }
+  ],
+  "actions": [
+    {
+      "id": "synth.patch.request-current",
+      "scope": "synth.edit-buffer",
+      "description": "Request the current 340-byte synth patch over USB MIDI.",
+      "operations": ["query"],
+      "binding": {
+        "transport": "usb-midi",
+        "protocol": "novation-sysex",
+        "address": { "operation": "patch-dump-request" }
+      }
+    },
+    {
+      "id": "synth.patch.replace-current",
+      "scope": "synth.edit-buffer",
+      "description": "Replace the active patch without selecting a persistent slot.",
+      "operations": ["set-volatile"],
+      "binding": {
+        "transport": "usb-midi",
+        "protocol": "novation-sysex",
+        "address": { "operation": "replace-current-patch", "payloadBytes": 340 }
+      },
+      "verification": {
+        "method": "readback",
+        "target": "target:synth.patch.request-current",
+        "correlation": "payload-match",
+        "description": "Request the current patch again and compare all 340 payload bytes."
+      }
+    }
+  ],
+  "constraints": [
+    {
+      "kind": "pacing",
+      "appliesTo": ["target:synth.patch.replace-current"],
+      "description": "The documented load delay and inter-message spacing must be enforced by the session."
+    },
+    {
+      "kind": "silent-rejection",
+      "appliesTo": ["target:synth.patch.replace-current"],
+      "description": "Messages may be ignored while the device is busy; sending does not prove application."
+    }
+  ]
+}
